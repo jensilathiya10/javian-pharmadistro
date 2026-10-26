@@ -1,0 +1,14 @@
+name: Health check (best effort, optional)
+# Calls the deployed /api/health endpoint. This is a monitoring probe, NOT a guaranteed way to stop a free
+# Supabase project from pausing (see docs/free-tier.md). It does nothing unless HEALTHCHECK_URL is set.
+on:
+  schedule: [{ cron: "17 6 * * 1,4" }]   # twice a week; GitHub may delay or disable scheduled runs on inactive repos
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.HEALTHCHECK_URL != ''
+    steps:
+      - name: GET health endpoint (read-only)
+        run: curl --fail --silent --show-error --max-time 20 "${{ vars.HEALTHCHECK_URL }}/api/health"
