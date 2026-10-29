@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { ApiRequest as VercelRequest, ApiResponse as VercelResponse } from "./_lib/types";
 import { adminClient, handler, HttpError, rateLimit } from "./_lib/server";
 import { parseStatuses, STATUS_RANK, verifySignature } from "./_lib/whatsapp";
 

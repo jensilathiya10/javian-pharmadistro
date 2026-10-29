@@ -37,3 +37,6 @@ For a registered pharmacist or drug-law adviser, and counsel where marked. **The
 ## 4. Sign-off record
 | Item | Reviewer | Qualification/registration no. | Date | Decision | System change needed |
 |---|---|---|---|---|---|
+
+## 5. Update 29 Oct 2026: expired-licence exceptions are now OFF
+The earlier 30-day exception for an expired buyer licence was an assumption. It is now **switched off by default** (Settings, "Allow expired-licence exceptions", owner only). While off, nobody can grant one and any existing exception record is ignored, so Schedule drugs stay blocked for an expired licence. Question 2 in section 2 must be answered by your adviser before the switch is turned on. Demo/test accounts are blocked in live mode.

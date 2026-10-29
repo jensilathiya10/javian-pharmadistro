@@ -65,6 +65,9 @@ begin
   select * into c from customers where id = p_customer;
   if not found then raise exception 'FORBIDDEN'; end if;
   perform require_perm(c.org_id, 'licence.exception');
+  if not exists (select 1 from organizations where id = c.org_id and licence_exceptions_enabled) then
+    raise exception 'LICENCE_EXCEPTIONS_DISABLED: expired-licence exceptions are switched off for this business (Settings) until a pharmacist or drug-law adviser confirms they are lawful';
+  end if;
   if coalesce(length(trim(p_reason)), 0) < 5 then raise exception 'REASON_REQUIRED'; end if;
   if p_valid_until < current_date or p_valid_until > current_date + 30 then raise exception 'EXCEPTION_TOO_LONG: an exception can last at most 30 days'; end if;
   insert into licence_exceptions (org_id, customer_id, reason, valid_until, granted_by) values (c.org_id, c.id, trim(p_reason), p_valid_until, auth.uid()) returning id into v_id;
@@ -134,3 +137,23 @@ revoke execute on function public.is_valid_gstin(text), public.grant_licence_exc
 grant execute on function public.is_valid_gstin(text), public.grant_licence_exception(uuid, text, date), public.revoke_licence_exception(uuid), public.customer_credit_status(uuid),
   public.tax_classification_report(uuid) to authenticated;
 revoke execute on function public.customers_guard() from public, anon, authenticated;
+
+-- ------------------------------------------------------------------ live mode cannot be switched on while demo accounts are still active
+create or replace function public.organizations_live_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  -- these three switches carry legal weight (tax, free goods, licences): only the owner may change them
+  if (new.require_verified_tax is distinct from old.require_verified_tax or new.free_goods_approved is distinct from old.free_goods_approved
+      or new.licence_exceptions_enabled is distinct from old.licence_exceptions_enabled)
+     and auth.uid() is not null and not has_org_role(new.id, array['owner']::app_role[]) then
+    raise exception 'FORBIDDEN';
+  end if;
+  if new.require_verified_tax and not old.require_verified_tax then
+    select count(*) into n from memberships m join auth.users u on u.id = m.user_id where m.org_id = new.id and m.status = 'active' and lower(u.email) ~ '@javian\.test$';
+    if n > 0 then raise exception 'DEMO_ACCOUNTS_ACTIVE: deactivate the % demo/test account(s) (@javian.test) before switching on live mode', n; end if;
+  end if;
+  return new;
+end $$;
+create trigger organizations_live_guard before update on public.organizations for each row execute function public.organizations_live_guard();
+revoke execute on function public.organizations_live_guard() from public, anon, authenticated;

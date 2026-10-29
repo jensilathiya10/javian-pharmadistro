@@ -398,6 +398,11 @@ export default function BillingPage() {
           )}
           <div className="ml-auto text-sm text-slate-500">{today().split("-").reverse().join("/")} · {branch.name}</div>
         </div>
+        {lines.some((l) => l.free > 0) && !org.free_goods_approved && (
+          <div role="alert" className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            ⚠ This bill has free units. How free goods are taxed has <b>not been approved by a CA</b>{org.require_verified_tax ? ", so live mode will refuse to save it." : ". Fine for testing; do not use it for real invoices until your CA approves."}
+          </div>
+        )}
         {cs && (
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-700" aria-label="Credit status">
             <span>Outstanding <b className="tabular-nums">{formatINR(cs.outstanding)}</b></span>

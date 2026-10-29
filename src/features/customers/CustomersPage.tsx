@@ -136,7 +136,7 @@ function PortalAccessModal({ customer, onClose }: { customer: Customer; onClose:
 function LicenceReview({ customer }: { customer: Customer }) {
   const qc = useQueryClient();
   const status = useQuery({ queryKey: ["licence-status", customer.id], queryFn: async () => (await supabase.from("customer_license_status").select("status,reviewed_at").eq("customer_id", customer.id).maybeSingle()).data as { status: string; reviewed_at: string } | null });
-  const { has } = useOrg();
+  const { has, org } = useOrg();
   const expired = !!customer.drug_license_expiry && new Date(customer.drug_license_expiry) < new Date(new Date().toDateString());
   const [exReason, setExReason] = useState("");
   const [exDays, setExDays] = useState(7);
@@ -148,7 +148,7 @@ function LicenceReview({ customer }: { customer: Customer }) {
       <Button type="button" variant="secondary" disabled={review.isPending || !customer.drug_license_no} onClick={() => review.mutate("verified")}>Mark checked</Button>
       <Button type="button" variant="ghost" disabled={review.isPending} onClick={() => review.mutate("rejected")}>Reject</Button>
       {review.error && <ErrorBox error={review.error} />}
-      {expired && has("licence.exception") && (
+      {expired && has("licence.exception") && org.licence_exceptions_enabled && (
         <div className="basis-full space-y-2 border-t pt-2">
           <div className="text-xs text-slate-600">The licence on record has expired, so Schedule drugs are blocked for this retailer. If a renewal is genuinely pending, a manager can allow a short exception (maximum 30 days). It is logged with your reason.</div>
           <div className="flex flex-wrap items-center gap-2">

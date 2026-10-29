@@ -58,3 +58,8 @@ Settings → GST rates → **CA worksheet (CSV)** exports one row per active med
 | Item | Reviewer | Date | Answer / change required | Setting or document changed |
 |---|---|---|---|---|
 | (one row per question above) | | | | |
+
+## 6. Update 29 Oct 2026: how the software now protects you until the CA answers
+- **Free goods (10+1):** in **live mode** the software **refuses** any invoice with free units until the owner ticks "CA has approved free-goods tax treatment" in Settings. In development mode it still works, with a visible warning on the bill. Question 9 above must be answered before that box is ticked.
+- **Unverified rates:** in live mode a medicine without a verified, dated rate cannot be billed.
+- **Who can change these:** only the owner (an administrator cannot).

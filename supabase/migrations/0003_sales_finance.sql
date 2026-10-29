@@ -571,7 +571,7 @@ begin
 
     if v_req is not null and not has_perm(v_org, 'sales.override') then raise exception 'BATCH_OVERRIDE_FORBIDDEN'; end if;
     if v_prod.drug_schedule is not null and v_cust.drug_license_expiry is not null and v_cust.drug_license_expiry < p_invoice_date then
-      if exists (select 1 from licence_exceptions e where e.customer_id = p_customer_id and e.org_id = v_org and e.revoked_at is null and e.valid_until >= p_invoice_date) then
+      if v_orgrec.licence_exceptions_enabled and exists (select 1 from licence_exceptions e where e.customer_id = p_customer_id and e.org_id = v_org and e.revoked_at is null and e.valid_until >= p_invoice_date) then
         perform write_audit(v_org, 'licence.exception_used', 'customers', p_customer_id, jsonb_build_object('invoice_no', v_no, 'product', v_prod.brand_name, 'licence_expired_on', v_cust.drug_license_expiry));
       else
         raise exception 'BUYER_DRUG_LICENCE_EXPIRED: % licence expired on %', v_cust.name, v_cust.drug_license_expiry;
@@ -580,6 +580,9 @@ begin
     -- scheduled drugs may only be sold to a buyer whose drug licence is on record
     if v_prod.drug_schedule is not null and coalesce(trim(v_cust.drug_license_no), '') = '' then
       raise exception 'BUYER_DRUG_LICENCE_REQUIRED: % is Schedule %; add a drug licence number for %', v_prod.brand_name, v_prod.drug_schedule, v_cust.name;
+    end if;
+    if v_free > 0 and v_orgrec.require_verified_tax and not v_orgrec.free_goods_approved then
+      raise exception 'FREE_GOODS_NOT_APPROVED: free quantities (schemes such as 10+1) are not allowed in live mode until the CA has approved their tax treatment';
     end if;
     if v_free > 0 and not has_perm(v_org, 'sales.override') and not exists (
          select 1 from trade_schemes s where s.org_id = v_org and s.is_active

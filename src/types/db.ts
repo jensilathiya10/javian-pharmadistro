@@ -7,7 +7,7 @@ export interface Organization {
   id: string; name: string; gstin: string | null; drug_license_no: string | null; state_code: string; address: string | null;
   phone: string | null; email: string | null; upi_id: string | null; business_type: "distributor" | "pharmacy" | "both"; pos_max_discount_pct: number | string; near_expiry_block_days: number;
   ri_history_days: number; ri_safety_days: number; ri_target_days: number; orders_require_approval: boolean; subscription_status: string; subscription_plan: string; trial_ends_at: string | null;
-  expiry_alert_days_1: number; expiry_alert_days_2: number; credit_mode: "warn" | "block"; overdue_block_days?: number | null; require_verified_tax?: boolean; reservation_days?: number;
+  expiry_alert_days_1: number; expiry_alert_days_2: number; credit_mode: "warn" | "block"; overdue_block_days?: number | null; require_verified_tax?: boolean; free_goods_approved?: boolean; licence_exceptions_enabled?: boolean; reservation_days?: number;
 }
 export interface Branch { id: string; org_id: string; name: string; code: string; address: string | null; state_code: string; gstin: string | null }
 export interface Membership { id: string; org_id: string; user_id: string; branch_id: string | null; role: AppRole; status: string }

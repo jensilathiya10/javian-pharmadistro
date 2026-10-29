@@ -14,7 +14,7 @@ grant insert on public.import_jobs, public.notification_logs to authenticated;
 grant update (full_name, phone) on public.profiles to authenticated;
 -- subscription_status / plan are deliberately NOT updatable by tenants
 grant update (name, gstin, drug_license_no, state_code, address, phone, email,
-              expiry_alert_days_1, expiry_alert_days_2, credit_mode, overdue_block_days, require_verified_tax, reservation_days, upi_id, pos_max_discount_pct, near_expiry_block_days, ri_history_days, ri_safety_days, ri_target_days, orders_require_approval) on public.organizations to authenticated;
+              expiry_alert_days_1, expiry_alert_days_2, credit_mode, overdue_block_days, require_verified_tax, free_goods_approved, licence_exceptions_enabled, reservation_days, upi_id, pos_max_discount_pct, near_expiry_block_days, ri_history_days, ri_safety_days, ri_target_days, orders_require_approval) on public.organizations to authenticated;
 
 -- Cost data: row-level security cannot hide a single column, so the columns themselves are withheld from the API role.
 -- Authorised readers get the numbers only through permission-checked functions (dashboard_summary, expiring_batches, batch_costs).

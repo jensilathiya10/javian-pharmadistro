@@ -58,3 +58,6 @@ All of: §2 cleared; two consecutive weeks of parallel running with **no unexpla
 | Counsel | privacy, agreement | | | |
 | Technical owner | host, backups, access | | | |
 | Pilot customer's accountant | opening data and reconciliation | | | |
+
+## 6. Update 29 Oct 2026
+New owner-only safeguards (live mode, free-goods approval, licence-exception switch) are in place and tested; they do not change the verdict, because the blockers in section 2 are external. Overall verdict remains **NO-GO**. See `RELEASE_READINESS_REPORT.md`.

@@ -99,7 +99,13 @@ describe("credit states", () => {
 });
 
 describe("expired buyer licence", () => {
-  it("is refused for scheduled drugs; an exception needs permission, a reason and a short end date, is used and audited, and can be revoked", async () => {
+  it("exceptions are OFF by default: nobody, not even the owner, can grant one until the owner switches them on", async () => {
+    const c = await newCustomer("drug_license_no, drug_license_expiry|'GJ-OFF', current_date - 3");
+    expect(await qErr(w.db, w.owner, "select grant_licence_exception($1,'renewal pending, certificate to follow',current_date + 5)", [c])).toMatch(/LICENCE_EXCEPTIONS_DISABLED/);
+    expect(await q(w.db, w.owner, "select 1 from licence_exceptions")).toHaveLength(0);
+  });
+  it("is refused for scheduled drugs; an exception (once enabled) needs permission, a reason and a short end date, is used and audited, and can be revoked", async () => {
+    await q(w.db, w.owner, "update organizations set licence_exceptions_enabled = true where id=$1", [w.org]);
     const c = await newCustomer("drug_license_no, drug_license_expiry|'GJ-77', current_date - 10");
     const line = JSON.stringify([{ product_id: hProduct, qty: 1 }]);
     expect(await qErr(w.db, w.billing, "select finalize_invoice($1,$2,$3::jsonb,$4)", [w.branch, c, line, key()])).toMatch(/BUYER_DRUG_LICENCE_EXPIRED/);

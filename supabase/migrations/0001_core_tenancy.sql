@@ -18,6 +18,8 @@ create table public.organizations (
   phone text,
   email text,
   require_verified_tax boolean not null default false,   -- when ON, billing refuses any medicine whose HSN has no verified, dated GST rate in force (switch ON before real use)
+  free_goods_approved boolean not null default false,   -- owner ticks this ONLY after the CA has approved how free goods (10+1 schemes) are valued and taxed; until then live mode refuses free quantities
+  licence_exceptions_enabled boolean not null default false,   -- owner enables ONLY after a pharmacist/drug-law adviser confirms an exception for an expired buyer licence is lawful; until then no exception can be granted or used
   reservation_days int not null default 3 check (reservation_days between 1 and 30),   -- how long an approved order holds stock
   upi_id text check (upi_id is null or upi_id ~ '^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$'),   -- collection VPA used in payment reminders
   -- Inventory Intelligence assumptions (all owner-tunable; explained on screen next to every suggestion)
@@ -348,6 +350,8 @@ begin
     raise exception 'FORBIDDEN: only an owner can grant owner/admin/manager'; end if;
   if p_branch is not null and not exists (select 1 from branches where id = p_branch and org_id = p_org) then
     raise exception 'BRANCH_NOT_FOUND'; end if;
+  if lower(trim(p_email)) ~ '@javian\.test$' and exists (select 1 from organizations where id = p_org and require_verified_tax) then
+    raise exception 'DEMO_ACCOUNT_BLOCKED: demo/test accounts cannot be added to a business in live mode'; end if;
   select id into v_user from auth.users where lower(email) = lower(trim(p_email));
   if v_user is null then raise exception 'USER_NOT_FOUND: ask the person to sign up first, then add them'; end if;
   if exists (select 1 from memberships where org_id = p_org and user_id = v_user and role = 'owner') then raise exception 'OWNER_IMMUTABLE'; end if;

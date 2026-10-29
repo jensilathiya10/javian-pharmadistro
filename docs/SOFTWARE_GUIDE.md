@@ -57,7 +57,7 @@ Keyboard-first: F2 retailer, F3 medicine search, F8 schemes, F10 or Ctrl+Enter s
 4. GST: same state → CGST+SGST; other state → IGST; rounded to the rupee with the round-off shown. A **dated, second-person-verified rate** (Settings → GST rates) overrides the medicine's own rate for invoices on/after its date; saved invoices never change. ✅
 5. A repeated click, retry or network resend returns the **same invoice** (idempotency key). ✅
 6. Print, download PDF, or share by WhatsApp (see 3.8). ⚠ PDF and print seen earlier 👁
-7. **Schedule H/H1/X medicines** need the buyer's drug licence number on record; an expired licence blocks them unless a manager grants a ≤30-day, reasoned, audited **exception**. ✅
+7. **Schedule H/H1/X medicines** need the buyer's drug licence number on record; an expired licence blocks them. A short, reasoned, audited **exception** exists but is **switched off by default** (owner switch) until a pharmacist/adviser confirms it is lawful. ✅
 8. **Credit controls** (see 4.2): limit, hold, overdue block, mandatory override reason. ✅
 9. **Lost connection:** your lines are kept on this computer as a draft (customer, items, quantities only) and offered again on return; an invoice exists only once the screen says "Invoice saved". Invoices **cannot** be issued offline by design. ✅ ⚠
 

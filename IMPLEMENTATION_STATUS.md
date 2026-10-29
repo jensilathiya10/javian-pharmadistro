@@ -124,3 +124,11 @@ Last full run: all suites passing (see `docs/final-report.md` for the count at t
 - [x] Encrypted backup, retention (7 daily / 4 weekly / 12 monthly), checksum, age alert, restore rehearsal script: encryption/retention/checksum tested (28 script checks); pg_dump/pg_restore steps NOT TESTED
 - [x] Compose overlay + Caddyfile (syntax validated); README with security checklist; 24-step first-run checklist
 - [!] **Not yet run against the official Supabase containers** (needs image downloads and your go-ahead). No Content-Security-Policy enabled yet. No email sending configured.
+
+## Live-mode safeguards (29 Oct 2026): see `PHARMA_COMPLETION_PLAN.md`, `RELEASE_READINESS_REPORT.md`
+- [x] **Live mode** (owner-only): verified dated GST rate required per medicine; free goods (10+1) refused until the owner records the CA's approval; demo accounts (`@javian.test`) cannot be added, and live mode will not switch on while any is active
+- [x] Expired-licence exceptions: **OFF by default**, owner-only switch; existing exception records ignored while off
+- [x] The three switches can be changed only by the owner (an administrator cannot)
+- [x] Dependency audit now 0 findings (removed the development-only `@vercel/node`; own request/response types in `api/_lib/types.ts`)
+- [!] CA must approve free goods before that switch is ticked; adviser must confirm exceptions before that switch is turned on
+

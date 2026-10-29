@@ -51,3 +51,6 @@ Full procedure: `docs/backup-runbook.md`. Summary:
 - [ ] Perform the real restore rehearsal and file the evidence here
 - [ ] Set up scheduled dumps and storage export; test failure alerting
 - [ ] Agree recovery objectives with the first customer in writing
+
+## 6. Update 29 Oct 2026
+Re-run today: the 7 restore checks still pass (46 files / 463 tests in the full suite). Real-host backup and restore remain **NOT TESTED**. The encrypted backup, retention, checksum and restore-rehearsal scripts are prepared in `deploy/self-host/` (script checks 28/28); they need the self-host first run (`deploy/self-host/CHECKLIST.md`, steps 18 to 22).
