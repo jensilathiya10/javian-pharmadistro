@@ -49,16 +49,27 @@ function parseQuery(url: URL): Record<string, string | string[]> {
   return q;
 }
 
-async function readJson(req: http.IncomingMessage): Promise<{ ok: true; body: unknown } | { ok: false; status: number; error: string }> {
-  const chunks: Buffer[] = []; let size = 0;
-  for await (const c of req) {
-    const b = Buffer.from(c); size += b.length;
-    if (size > MAX_JSON_BYTES) return { ok: false, status: 413, error: "Payload too large" };
-    chunks.push(b);
-  }
-  if (!chunks.length) return { ok: true, body: undefined };
-  if (!String(req.headers["content-type"] ?? "").includes("json")) return { ok: true, body: undefined };
-  try { return { ok: true, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) }; } catch { return { ok: false, status: 400, error: "Invalid JSON" }; }
+/**
+ * Reads a JSON body without ever abandoning the request mid-upload. If the body is too large the promise resolves at once (so we can answer 413),
+ * but the remaining bytes keep being read and thrown away: leaving them unread on a reused connection makes the NEXT request on it hang or reset.
+ */
+function readJson(req: http.IncomingMessage): Promise<{ ok: true; body: unknown } | { ok: false; status: number; error: string }> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = []; let size = 0; let over = false;
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (over) return;                                                     // discard the rest of an oversized upload
+      if (size > MAX_JSON_BYTES) { over = true; chunks.length = 0; resolve({ ok: false, status: 413, error: "Payload too large" }); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => {
+      if (over) return;
+      if (!chunks.length) return resolve({ ok: true, body: undefined });
+      if (!String(req.headers["content-type"] ?? "").includes("json")) return resolve({ ok: true, body: undefined });
+      try { resolve({ ok: true, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) }); } catch { resolve({ ok: false, status: 400, error: "Invalid JSON" }); }
+    });
+    req.on("error", () => resolve({ ok: false, status: 400, error: "Upload interrupted" }));
+  });
 }
 
 export function createApiServer() {
@@ -74,7 +85,14 @@ export function createApiServer() {
       request.query = parseQuery(url);
       if (!route.rawBody && req.method !== "GET" && req.method !== "HEAD") {
         const parsed = await readJson(req);
-        if (!parsed.ok) { r.status(parsed.status).json({ error: parsed.error }); return; }
+        if (!parsed.ok) {
+          if (parsed.status === 413) {
+            // the upload is still arriving: say we will close the connection after answering, and give up on it after 3 s whatever happens
+            res.setHeader("Connection", "close");
+            const t = setTimeout(() => req.destroy(), 3000); res.once("close", () => clearTimeout(t));
+          }
+          r.status(parsed.status).json({ error: parsed.error }); return;
+        }
         request.body = parsed.body;
       }
       await route.handler(request, r);

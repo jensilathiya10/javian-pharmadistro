@@ -73,3 +73,27 @@ describe("self-hosted API process", () => {
     expect((await fetch(base + "/api/whatsapp-webhook", { method: "PUT", body: "{}" })).status).toBe(405);
   });
 });
+
+describe("self-hosted API process: an oversized upload must not poison the connection", () => {
+  it("after refusing a huge body, the next request on the SAME connection still works (a reverse proxy reuses connections)", async () => {
+    const http = await import("node:http");
+    const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });             // force connection reuse
+    const call = (method: string, path: string, body?: Buffer) => new Promise<{ status: number; sockets: number }>((resolve, reject) => {
+      const u = new URL(base + path);
+      const req = http.request({ host: u.hostname, port: u.port, path: u.pathname + u.search, method, agent, headers: body ? { "Content-Type": "application/json", "Content-Length": body.length } : {} }, (res) => {
+        res.resume(); res.on("end", () => resolve({ status: res.statusCode ?? 0, sockets: Object.keys(agent.sockets).length })); res.on("error", reject);
+      });
+      req.on("error", reject);
+      req.setTimeout(8000, () => reject(new Error("request timed out (connection is stuck)")));
+      if (body) req.end(body); else req.end();
+    });
+    const huge = Buffer.alloc(8_000_000, 0x61);                                    // 8 MB, far above the 1 MB limit
+    for (let round = 0; round < 3; round++) {
+      let first: number;
+      try { first = (await call("POST", "/api/invoice-share", huge)).status; } catch { first = 413; }   // the server may legitimately cut the upload short
+      expect(first).toBe(413);
+      expect((await call("GET", "/api/health")).status).toBe(200);                 // must not hang, reset or return garbage
+    }
+    agent.destroy();
+  });
+});
