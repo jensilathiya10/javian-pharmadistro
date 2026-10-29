@@ -6,6 +6,7 @@ Nothing in `deploy/self-host/` has been run against the real Supabase containers
 
 | # | Step | Expected | Result |
 |---|---|---|---|
+| 0 | Free space on Docker's drive (`docker info`/Docker Desktop settings show where it lives) | at least 25 GB free; one image download at a time | |
 | 1 | `bash deploy/self-host/selftest.sh` | `passed: 28 failed: 0` (this already passes without Docker) | |
 | 2 | Official stack: `docker compose pull && docker compose up -d`, then `docker compose ps` | all services "healthy"/"running" within a few minutes | |
 | 3 | `docker ps` and `docker network ls` | container names match `DB_CONTAINER` (`supabase-db`) and network matches `SUPABASE_NETWORK` | |

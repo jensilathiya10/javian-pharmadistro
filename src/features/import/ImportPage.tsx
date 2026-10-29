@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOrg } from "@/features/auth/AuthProvider";
 import { Badge, Button, Card, ErrorBox, Table, Td } from "@/components/ui";
@@ -11,6 +11,7 @@ import { SOURCE_PRESETS, type PresetId } from "@/lib/sources";
 import { downloadCsv } from "@/lib/export";
 import Papa from "papaparse";
 import { buildImportReport } from "@/lib/importReport";
+import { stepAction } from "@/lib/importSteps";
 
 interface ServerResult { dry_run: boolean; total: number; ok: number; skipped: number; errors_count: number; errors: { row: number; level: string; message: string }[] }
 const steps = ["Upload", "Map columns", "Preview & dry run", "Commit"];
@@ -30,6 +31,8 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const spec = IMPORT_SPECS[kind];
+  const [hint, setHint] = useState<string | null>(null);
+  useEffect(() => setHint(null), [step]);        // a hint belongs to the step it was shown on
 
   const reset = () => { setStep(0); setFile(null); setParsed(null); setValidation(null); setDry(null); setFinal(null); setError(null); };
 
@@ -64,6 +67,15 @@ export default function ImportPage() {
     } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
   };
 
+  /** Clicking a step label: go back to an earlier step, or say plainly what is needed before the clicked step can open. */
+  const goStep = (i: number) => {
+    setHint(null);
+    const a = stepAction(step, i, !spec.fields.some((f) => f.required && !mapping[f.key]));
+    if (a.kind === "go") setStep(a.step);
+    else if (a.kind === "validate") void runValidation();
+    else if (a.kind === "hint") setHint(a.text);
+  };
+
   const allIssues = (res: ServerResult | null): RowIssue[] =>
     [...(validation?.issues ?? []), ...(res && validation ? mapServerIssues(validation.valid, res.errors) : [])].sort((a, b) => a.row - b.row);
   const shown = allIssues(final ?? dry);
@@ -71,7 +83,22 @@ export default function ImportPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Import data</h1>
-      <ol className="flex gap-2 text-sm">{steps.map((s, i) => <li key={s} className={`rounded-full px-3 py-1 ${i === step ? "bg-brand-600 text-white" : i < step ? "bg-brand-100 text-brand-900" : "bg-slate-200 text-slate-600"}`}>{i + 1}. {s}</li>)}</ol>
+      <nav aria-label="Import steps">
+        <ol className="flex flex-wrap gap-2 text-sm">
+          {steps.map((s, i) => {
+            const reachable = i < step && step < 3;                       // earlier steps can be revisited; a finished import cannot be reopened
+            return (
+              <li key={s}>
+                <button type="button" onClick={() => goStep(i)} aria-current={i === step ? "step" : undefined} aria-disabled={!reachable && i !== step}
+                  className={`rounded-full px-3 py-1 ${i === step ? "bg-brand-600 text-white" : i < step ? "bg-brand-100 text-brand-900 hover:bg-brand-200" : "bg-slate-200 text-slate-600"} ${reachable ? "cursor-pointer" : "cursor-default"}`}>
+                  {i + 1}. {s}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {hint && <p role="status" className="mt-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{hint}</p>}
+      </nav>
       {error && <ErrorBox error={error} />}
 
       {step === 0 && (

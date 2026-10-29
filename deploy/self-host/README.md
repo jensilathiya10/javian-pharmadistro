@@ -12,8 +12,10 @@ Your own server runs: the database, login and file storage (the **official open-
 ## What you need
 - An always-on computer you control, with **Docker** and **Docker Compose** (this PC already has Docker 29 and Compose v5), at least **4 GB of free RAM** (8 GB is comfortable: the official stack runs about ten containers; this is my estimate, not a measurement) and about **20 GB of disk** for a start.
 - To reach it from outside your premises: a name pointing at your connection and ports **80 and 443** forwarded to this machine. Some internet providers block these or share one public address between many customers (CGNAT); then only the local network will work. A free dynamic-DNS name is possible; read that provider's terms yourself.
+- **Free disk space on the drive where Docker keeps its data** (on Windows Docker Desktop uses `C:` by default). The images alone are roughly 8 to 10 GB and the data file grows and never shrinks by itself; keep at least 25 GB free, or move the Docker data to a bigger drive first (Docker Desktop: Settings, Resources, Advanced, Disk image location). **A full drive makes the image store fail with "input/output error" and can damage every database on that Docker, including other projects.** Never start two image downloads at once.
 - A power cut can corrupt a database: use a UPS if you can.
 - Git Bash (Windows) or any Linux shell for the scripts.
+- **Docker licence:** Docker Desktop (Windows/Mac) has its own licence terms that I have not verified; as far as I know it is free for personal use and small businesses but paid for larger companies, so read Docker's current terms before using it for a business. Docker Engine on Linux has no such condition. Downloading the images (several gigabytes) is free of charge but uses your internet data allowance.
 
 ## Steps
 **1. Get the official stack** (their instructions are the authority: <https://supabase.com/docs/guides/self-hosting/docker>). In short: clone their repository, copy its `docker` folder to a place like `D:\supabase-docker`, copy `.env.example` to `.env` there.

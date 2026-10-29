@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useOrg } from "@/features/auth/AuthProvider";
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading, Modal, Table, Td } from "@/components/ui";
-import { must, rpc, supabase } from "@/lib/supabase";
+import { must, newIdempotencyKey, rpc, supabase } from "@/lib/supabase";
 import { formatINR, money } from "@/lib/money";
 import { BATCH_COLS } from "@/lib/columns";
 import type { Batch } from "@/types/db";
@@ -150,7 +150,7 @@ function TransferModal({ batch, onClose }: { batch: Batch; onClose: () => void }
   const [to, setTo] = useState(targets[0]?.id ?? "");
   const [qty, setQty] = useState("");
   const [reason, setReason] = useState("");
-  const [idem] = useState(() => crypto.randomUUID());
+  const [idem] = useState(() => newIdempotencyKey());
   const n = parseInt(qty || "0", 10) || 0;
   const save = useMutation({
     mutationFn: () => rpc("transfer_stock", { p_batch: batch.id, p_to_branch: to, p_qty: n, p_reason: reason || null, p_idempotency_key: idem }),
@@ -177,7 +177,7 @@ function ReturnModal({ batch, onClose }: { batch: Batch; onClose: () => void }) 
   const [supplier, setSupplier] = useState("");
   const [qty, setQty] = useState("");
   const [reason, setReason] = useState("");
-  const [idem] = useState(() => crypto.randomUUID());
+  const [idem] = useState(() => newIdempotencyKey());
   const n = parseInt(qty || "0", 10) || 0;
   const save = useMutation({
     mutationFn: () => rpc("create_purchase_return", { p_batch: batch.id, p_supplier: supplier || batch.supplier_id, p_qty: n, p_reason: reason, p_idempotency_key: idem }),
