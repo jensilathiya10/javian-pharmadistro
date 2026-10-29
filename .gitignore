@@ -15,3 +15,6 @@ dist
 .vite.log
 supabase/.temp
 .local-jwt-secret
+deploy/self-host/dist
+deploy/self-host/web
+deploy/self-host/backups

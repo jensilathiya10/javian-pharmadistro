@@ -116,3 +116,11 @@ Last full run: all suites passing (see `docs/final-report.md` for the count at t
 - [x] Support-access process designed (`docs/support-access-design.md`). **Not built**
 - [!] ₹0 commercial host: not found (`ZERO_COST_DEPLOYMENT.md`)
 - Verdict: **NO-GO** (`PILOT_GO_NO_GO.md`)
+
+## Self-host option (prepared 29 Oct 2026): `deploy/self-host/`
+- [x] API process that runs the 4 server functions without Vercel (loopback-only, 1 MB JSON cap, raw-body webhook preserved): 7 tests + a real bundled run
+- [x] Build script that gives the web build only browser-safe values and **discards the build if the server key appears in it** (tested, including a planted-key case)
+- [x] Migration script (ordered, each file once, refuses if an applied file changed, never loads demo data): ordering/guard tested; applying to the real database image NOT TESTED
+- [x] Encrypted backup, retention (7 daily / 4 weekly / 12 monthly), checksum, age alert, restore rehearsal script: encryption/retention/checksum tested (28 script checks); pg_dump/pg_restore steps NOT TESTED
+- [x] Compose overlay + Caddyfile (syntax validated); README with security checklist; 24-step first-run checklist
+- [!] **Not yet run against the official Supabase containers** (needs image downloads and your go-ahead). No Content-Security-Policy enabled yet. No email sending configured.

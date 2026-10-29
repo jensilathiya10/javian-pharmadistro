@@ -49,5 +49,8 @@ Sign-in return-to and dead-session handling; invoices page with six states, pagi
 `0013_customer_controls.sql` (earlier today), `0014_packs_reservations.sql` (new), and edits to `0001`, `0002`, `0003`, `0004`, `0005`, `0006`, `0007`, `0009`. They have not been applied to any real project; the project has no deployed data, so baseline files were edited in place. **After the first real deployment every change must be a new numbered file.**
 **Rollback plan (before any real data exists):** recreate the database from migrations. After deployment: restore the pre-migration dump (`docs/backup-runbook.md` §8).
 
+## 7b. Self-host preparation (29 Oct 2026)
+New folder `deploy/self-host/` (API process `api-server.ts`, `docker-compose.yml`, `Caddyfile`, `.env.example`, `build.sh`, `migrate.sh`, `backup.sh`, `restore.sh`, `verify-restore.sql`, `check-backup-age.sh`, `lib.sh`, `selftest.sh`, `README.md`, `CHECKLIST.md`); `package.json` script `selfhost:api`; `tsconfig.json` now also type-checks `deploy/`; `.gitignore` adds the generated folders; test `tests/unit/selfHostApi.test.ts` (7). **Bug found while testing:** the first version of `build.sh` stripped the environment so Node could not start on Windows; replaced by explicitly removing the secrets. No application behaviour changed.
+
 ## 8. Not changed on purpose
 No automatic WhatsApp sending, no e-invoicing, no subscription billing, no paid service, no deployment, no GST rate edits.

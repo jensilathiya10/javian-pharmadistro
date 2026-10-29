@@ -53,3 +53,6 @@
 | Password-reset link goes to wrong site | Auth Site URL / Redirect URLs not set |
 | WhatsApp share fails with 500 from `/api/invoice-share` | Server env vars missing (check names above) |
 | Build fails: PostCSS config error | A stray `postcss.config.*` in a parent folder; the repo's own empty config stops the search |
+
+## Self-hosting instead (no cloud account)
+See `deploy/self-host/README.md` (prepared, not yet run) and `ZERO_COST_DEPLOYMENT.md`. Vercel's free plan is non-commercial, so the Vercel instructions above are for private testing only.

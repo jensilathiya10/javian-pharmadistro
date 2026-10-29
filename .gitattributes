@@ -1,0 +1,6 @@
+# Shell scripts, the proxy config and container files must keep Unix line endings, or they fail on a Linux server ("\r: command not found").
+*.sh        text eol=lf
+Caddyfile   text eol=lf
+*.yml       text eol=lf
+*.sql       text eol=lf
+deploy/**   text eol=lf

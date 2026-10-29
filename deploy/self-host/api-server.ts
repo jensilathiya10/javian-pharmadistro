@@ -1,0 +1,99 @@
+import http from "node:http";
+import { pathToFileURL } from "node:url";
+import health from "../../api/health";
+import invoiceShare from "../../api/invoice-share";
+import whatsappStatus from "../../api/whatsapp-status";
+import whatsappWebhook, { config as webhookConfig } from "../../api/whatsapp-webhook";
+
+/**
+ * Runs the four small server functions in /api WITHOUT Vercel, as one tiny Node process behind the reverse proxy.
+ * It only supplies what the functions expect from a Vercel request/response (method, headers, query, parsed JSON body, status/json/send/setHeader);
+ * the functions themselves are unchanged. By default it listens on 127.0.0.1 only: the public face is the reverse proxy (Caddy), never this port.
+ */
+type Handler = (req: any, res: any) => Promise<unknown> | unknown;
+interface Route { handler: Handler; rawBody: boolean }
+
+const routes: Record<string, Route> = {
+  "/api/health": { handler: health as Handler, rawBody: false },
+  "/api/invoice-share": { handler: invoiceShare as Handler, rawBody: false },
+  "/api/whatsapp-status": { handler: whatsappStatus as Handler, rawBody: false },
+  // the webhook verifies a signature over the exact bytes Meta sent, so its body must stay unread until the function reads it itself
+  "/api/whatsapp-webhook": { handler: whatsappWebhook as Handler, rawBody: (webhookConfig as any)?.api?.bodyParser === false },
+};
+
+const MAX_JSON_BYTES = 1_000_000;
+
+function decorate(res: http.ServerResponse) {
+  const r = res as any;
+  r.status = (code: number) => { res.statusCode = code; return r; };
+  r.json = (body: unknown) => {
+    if (!res.headersSent) res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(body));
+    return r;
+  };
+  r.send = (body: unknown) => {
+    if (body !== null && typeof body === "object") return r.json(body);
+    if (!res.headersSent && !res.getHeader("Content-Type")) res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.end(body === undefined ? "" : String(body));
+    return r;
+  };
+  return r;
+}
+
+function parseQuery(url: URL): Record<string, string | string[]> {
+  const q: Record<string, string | string[]> = {};
+  for (const [k, v] of url.searchParams) {
+    const prev = q[k];
+    q[k] = prev === undefined ? v : Array.isArray(prev) ? [...prev, v] : [prev, v];
+  }
+  return q;
+}
+
+async function readJson(req: http.IncomingMessage): Promise<{ ok: true; body: unknown } | { ok: false; status: number; error: string }> {
+  const chunks: Buffer[] = []; let size = 0;
+  for await (const c of req) {
+    const b = Buffer.from(c); size += b.length;
+    if (size > MAX_JSON_BYTES) return { ok: false, status: 413, error: "Payload too large" };
+    chunks.push(b);
+  }
+  if (!chunks.length) return { ok: true, body: undefined };
+  if (!String(req.headers["content-type"] ?? "").includes("json")) return { ok: true, body: undefined };
+  try { return { ok: true, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) }; } catch { return { ok: false, status: 400, error: "Invalid JSON" }; }
+}
+
+export function createApiServer() {
+  return http.createServer(async (req, res) => {
+    const r = decorate(res);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    try {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const route = routes[url.pathname.replace(/\/+$/, "") || "/"];
+      if (!route) { r.status(404).json({ error: "Not found" }); return; }
+      const request = req as any;
+      request.query = parseQuery(url);
+      if (!route.rawBody && req.method !== "GET" && req.method !== "HEAD") {
+        const parsed = await readJson(req);
+        if (!parsed.ok) { r.status(parsed.status).json({ error: parsed.error }); return; }
+        request.body = parsed.body;
+      }
+      await route.handler(request, r);
+      if (!res.writableEnded) res.end();
+    } catch {
+      // never echo internals to the caller
+      if (!res.headersSent) r.status(500).json({ error: "Unexpected server error" }); else res.end();
+    }
+  });
+}
+
+// Started directly (node api-server.mjs): listen. Imported by tests: do nothing.
+const entry = process.argv[1] ? pathToFileURL(process.argv[1]).href : "";
+if (import.meta.url === entry) {
+  const port = Number(process.env.API_PORT ?? 3001);
+  const host = process.env.API_HOST ?? "127.0.0.1";
+  const server = createApiServer();
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 15_000;
+  server.listen(port, host, () => console.log(`Javian API listening on http://${host}:${port}`));
+  for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => server.close(() => process.exit(0)));
+}

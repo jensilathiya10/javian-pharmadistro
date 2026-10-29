@@ -1,0 +1,65 @@
+# Javian PharmaDistro: the part of a self-hosted setup that is ours.
+# The database, login and file storage come from the OFFICIAL open-source Supabase self-hosting stack (separate Compose project, Apache 2.0):
+# https://supabase.com/docs/guides/self-hosting/docker  -- see README.md in this folder for the exact steps.
+# This file adds two small containers on that stack's network: the API process and the Caddy web server.
+#
+# STATUS: written but NOT TESTED against the real Supabase containers (no images were downloaded when it was prepared).
+# Follow CHECKLIST.md the first time and fix anything it shows.
+
+name: javian
+
+services:
+  javian-api:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "api-server.mjs"]
+    environment:
+      API_HOST: "0.0.0.0"           # inside the container; the port is NOT published to the host
+      API_PORT: "3001"
+      SUPABASE_URL: "http://kong:8000"
+      SUPABASE_PUBLISHABLE_KEY: "${ANON_KEY}"
+      SUPABASE_SERVICE_ROLE_KEY: "${SERVICE_ROLE_KEY}"
+      META_APP_SECRET: "${META_APP_SECRET:-}"
+      WHATSAPP_VERIFY_TOKEN: "${WHATSAPP_VERIFY_TOKEN:-}"
+      WHATSAPP_ACCESS_TOKEN: "${WHATSAPP_ACCESS_TOKEN:-}"
+    volumes:
+      - ./dist/api-server.mjs:/app/api-server.mjs:ro
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok||r.status===200?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [supabase]
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:-localhost}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [javian-api]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks: [supabase]
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  supabase:
+    external: true
+    name: "${SUPABASE_NETWORK:-supabase_default}"     # confirm with:  docker network ls

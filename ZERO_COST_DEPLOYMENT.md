@@ -21,7 +21,7 @@ Requirement: ₹0. No trial, no card, no paid API, no automatic upgrade, and the
 ## 3. Options that can meet "₹0 and commercially allowed"
 | Option | Status |
 |---|---|
-| A. **Self-host everything** (open-source Supabase stack + a static web server + the 4 small `/api` functions as a tiny Node service) on a machine you own | Licence-clean at ₹0; **not built or tested here**; I can prepare the files if you choose it |
+| A. **Self-host everything** (official open-source Supabase stack + Caddy web server + the 4 small `/api` functions as a tiny Node process) on a machine you own | Licence-clean at ₹0. **PREPARED (26–29 Oct 2026) in `deploy/self-host/`**: API process, Compose overlay, Caddyfile, migration/build/backup/restore scripts, README and a 24-step first-run checklist. **Tested without Docker:** the API process (7 tests plus a real bundled run), encryption, retention, migration order, key-leak guard, Compose syntax. **NOT TESTED against the real Supabase containers** (nothing was downloaded) |
 | B. Cloudflare Pages + self-hosted or Supabase-Free backend | Only after you confirm both providers' terms in writing; `/api` must be adapted; Supabase Free's pause/backup limits still apply |
 | C. Supabase Free + Vercel Hobby | **Do not use for a paid product** (Vercel Hobby breach) |
 | D. Pilot on the free tiers with **no revenue and consented/synthetic data** | Reasonable for private evaluation only; confirm with each provider if unsure |
@@ -38,4 +38,4 @@ Scheduled `pg_dump` + storage export to storage you control (an external drive o
 - That any figure above is current: confirm before launch.
 
 ## 6. Decision needed from the owner
-Choose A, B or D. Until then no deployment will be attempted. Keep secrets (service key, tokens) only in server environment variables, never in the browser or the repository.
+Option A is prepared and waiting for its first run (`deploy/self-host/CHECKLIST.md`); that run needs your go-ahead because it downloads the official images. Choose A, B or D. Until then no deployment will be attempted. Keep secrets (service key, tokens) only in server environment variables, never in the browser or the repository.

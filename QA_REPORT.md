@@ -62,3 +62,14 @@ Earlier in the same pass: billing story with forced failures (8), customer contr
 - An expired lot can be imported as opening stock (never sellable); it is warned about.
 - With reservations on, a submitted (not yet approved) order reserves nothing.
 - The demo data and logins are fictional and local only.
+
+## Addendum 29 Oct 2026 (self-host preparation)
+| Command | Result |
+|---|---|
+| `npx vitest run` | 43 files · 442 tests · **434 passed · 0 failed · 8 skipped**. The 8 skipped are the live API tests in `tests/e2e`: they skip themselves when the local stack is not running, and the PostgREST helper program they need is no longer on this computer (re-downloading it needs your permission). They passed (435/435) in the previous full run; nothing in their path changed, but they were **not run** this time |
+| `npx tsc --noEmit` | exit 0 (now also covers `deploy/`) |
+| `npm run build` | succeeded |
+| `bash deploy/self-host/selftest.sh` | passed 28, failed 0 |
+| `docker compose -f deploy/self-host/docker-compose.yml config` | valid |
+| Real run of the bundled API process | health 200, unknown path 404, loopback only |
+| Self-host start-to-finish on Docker | **NOT RUN** |

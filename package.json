@@ -9,7 +9,8 @@
                     "preview":  "vite preview",
                     "test":  "vitest run",
                     "test:db":  "vitest run tests/db",
-                    "dev:local":  "node scripts/local-stack.mjs"
+                    "dev:local":  "node scripts/local-stack.mjs",
+                    "selfhost:api":  "esbuild deploy/self-host/api-server.ts --bundle --platform=node --format=esm --target=node20 --outfile=deploy/self-host/dist/api-server.mjs --log-level=warning"
                 },
     "keywords":  [
 

@@ -20,7 +20,7 @@ Legend: 🟢 met with evidence · 🟡 partly / emulator-only · 🔴 not met
 | 10 | Schedule H/H1/X and licence rules reviewed by a pharmacist/legal adviser | 🔴 | `PHARMACY_COMPLIANCE_CHECKLIST.md` |
 | 11 | Privacy policy, customer agreement, DPDP review | 🔴 | counsel |
 | 12 | **Backup restore on the real host** | 🔴 | emulator rehearsal passed; real restore NOT TESTED (`BACKUP_RESTORE_REPORT.md`) |
-| 13 | **Zero-cost host permitted for commercial use chosen** | 🔴 | `ZERO_COST_DEPLOYMENT.md` |
+| 13 | **Zero-cost host permitted for commercial use chosen** | 🟡 | self-host option A prepared in `deploy/self-host/` (licence-clean) but **not yet run**; no cloud host is verified. `ZERO_COST_DEPLOYMENT.md` |
 | 14 | Real login behaviour (throttling, reset, sessions, TLS, CORS) verified on the host | 🔴 | not testable locally |
 | 15 | Real Marg/Tally export tested | 🔴 | only invented fixtures |
 | 16 | Printer / scanner / phones | 🔴 | not tested |
@@ -29,7 +29,7 @@ Legend: 🟢 met with evidence · 🟡 partly / emulator-only · 🔴 not met
 | 19 | Residual risks accepted in writing | 🔴 | §3 |
 
 ## 2. Launch blockers (must all be cleared)
-1. Choose and verify a **commercially permitted ₹0 host** (§13); today none is verified.
+1. **Run the self-host checklist** (`deploy/self-host/CHECKLIST.md`) or choose and verify another **commercially permitted ₹0 host** (§13); today none is verified.
 2. **CA sign-off** on GST rates, invoice format, numbering and returns; load verified rates and switch "live billing needs verified GST rates" ON.
 3. **Pharmacist/legal sign-off** on the licence rules, and **counsel** on privacy and agreements.
 4. **Real restore test** and scheduled backups on the real host.

@@ -1,0 +1,46 @@
+# Reverse proxy for a self-hosted Javian PharmaDistro. It is the ONLY thing published to the network (ports 80 and 443).
+# Postgres, the Supabase admin dashboard (Studio) and the API process stay private on the internal Docker network.
+#
+# SITE_ADDRESS (set in .env):
+#   localhost            -> HTTPS with Caddy's own local certificate (your browser will ask you to trust it): for testing on the same PC
+#   shop.example.com     -> a real name that points at this machine: Caddy gets a free Let's Encrypt certificate by itself (ports 80/443 must reach this machine)
+#   :80                  -> plain HTTP, ONLY for a trusted private network; never use on the internet (passwords would travel unencrypted)
+
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Only meaningful (and only sent by browsers) over HTTPS:
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# A Content-Security-Policy is a worthwhile extra hardening step, but it can break printing/PDF previews if it is too strict.
+	# Try it with "Content-Security-Policy-Report-Only" first and test every screen in a browser before enforcing it.
+
+	# Login, database API and file storage: the official Supabase gateway ("kong") on the internal network
+	@supabase path /auth/v1/* /rest/v1/* /storage/v1/*
+	handle @supabase {
+		reverse_proxy kong:8000
+	}
+
+	# The four small server functions (health, invoice link, WhatsApp webhook/status)
+	handle /api/* {
+		reverse_proxy javian-api:3001
+	}
+
+	# The web application itself (single-page app: unknown paths fall back to index.html)
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
