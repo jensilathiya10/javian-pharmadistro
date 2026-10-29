@@ -73,3 +73,7 @@ Earlier in the same pass: billing story with forced failures (8), customer contr
 | `docker compose -f deploy/self-host/docker-compose.yml config` | valid |
 | Real run of the bundled API process | health 200, unknown path 404, loopback only |
 | Self-host start-to-finish on Docker | **NOT RUN** |
+
+## Addendum 29 Oct 2026 (GitHub check)
+- GitHub's automatic check **failed** on commit `f0049d6` (the self-host commit): one new API test got "connection reset" under GitHub's heavy test load. It passed on this computer, so I had not seen it. Root cause: the API process closed idle connections after Node's default 5 seconds, while the reverse proxy (Caddy) reuses connections much longer; in production that would have shown up as occasional connection errors. Fixed by keeping idle connections open for 65 seconds, with two new tests. The earlier "CI passed" statement referred to the first commit only.
+- After the fix: 45 files, 453 tests, 453 passed, 0 failed, 0 skipped (live API tests ran); typecheck, build and 28 script checks pass.

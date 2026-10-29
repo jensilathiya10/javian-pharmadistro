@@ -62,6 +62,13 @@ describe("self-hosted API process", () => {
     expect((await post("/api/whatsapp-webhook", body, { "X-Hub-Signature-256": "sha256=00" })).status).toBe(401);
     expect((await post("/api/whatsapp-webhook", body)).status).toBe(401);
   });
+  it("keeps idle connections open longer than a reverse proxy does (prevents sporadic 'connection reset' / 502 behind Caddy)", () => {
+    expect(server.keepAliveTimeout).toBeGreaterThanOrEqual(60_000);
+    expect(server.headersTimeout).toBeGreaterThan(server.keepAliveTimeout);
+  });
+  it("many requests in a row over reused connections all succeed", async () => {
+    for (let i = 0; i < 40; i++) expect((await fetch(base + "/api/health")).status).toBe(200);
+  });
   it("only the intended methods reach the webhook", async () => {
     expect((await fetch(base + "/api/whatsapp-webhook", { method: "PUT", body: "{}" })).status).toBe(405);
   });

@@ -62,7 +62,7 @@ async function readJson(req: http.IncomingMessage): Promise<{ ok: true; body: un
 }
 
 export function createApiServer() {
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const r = decorate(res);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -84,6 +84,11 @@ export function createApiServer() {
       if (!res.headersSent) r.status(500).json({ error: "Unexpected server error" }); else res.end();
     }
   });
+  // Node closes idle keep-alive connections after 5 s by default, but a reverse proxy (Caddy) keeps connections to us open far longer and reuses them.
+  // If we close first, the proxy occasionally sends a request down a connection that has just died ("connection reset" / 502). Stay open longer than any proxy.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  return server;
 }
 
 // Started directly (node api-server.mjs): listen. Imported by tests: do nothing.
@@ -93,7 +98,6 @@ if (import.meta.url === entry) {
   const host = process.env.API_HOST ?? "127.0.0.1";
   const server = createApiServer();
   server.requestTimeout = 30_000;
-  server.headersTimeout = 15_000;
   server.listen(port, host, () => console.log(`Javian API listening on http://${host}:${port}`));
   for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => server.close(() => process.exit(0)));
 }
